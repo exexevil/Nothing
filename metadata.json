@@ -1,0 +1,6 @@
+{
+  "name": "XE DO — Offline Music & Video Player",
+  "description": "Your Music. Your World. Premium offline-first music and video player featuring Pure Audio Mode, 10-band parametric equalizer, local media discovery, and full background playback controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
