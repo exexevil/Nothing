@@ -25,6 +25,7 @@ import { usePWAUpdate } from '../hooks/usePWAUpdate';
 import { AppLanguage, RepeatMode, SortField } from '../types/media';
 import { formatBytes } from '../utils/formatters';
 import { PWAInstallButton } from './BrandMark';
+import { CppEnginePanel } from './CppEnginePanel';
 import { ThemeGallery } from './ThemeGallery';
 
 export const LibraryHubView: React.FC = () => {
@@ -757,13 +758,15 @@ export const AboutView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
             </p>
           </div>
           <div>
-            <p className="text-[#52525E] dark:text-[#A1A1AA]">Local Storage</p>
+            <p className="text-[#52525E] dark:text-[#A1A1AA]">Native Audio Core</p>
             <p className="font-mono font-medium text-[#0F0F16] dark:text-white mt-0.5">
-              Offline IndexedDB & Service Worker PWA
+              C++20 Biquad &amp; True-Bypass / WebAudio PWA
             </p>
           </div>
         </div>
       </div>
+
+      <CppEnginePanel />
     </div>
   );
 };

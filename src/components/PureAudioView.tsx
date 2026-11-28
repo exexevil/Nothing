@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCircle2, Info, ShieldCheck, Sliders } from 'lucide-reac
 import { audioEngine } from '../audio/audioEngine';
 import { useXedo } from '../context/XedoContext';
 import { formatSampleRate } from '../utils/formatters';
+import { CppEnginePanel } from './CppEnginePanel';
 
 export const PureAudioView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const { settings, togglePureAudioMode, currentTrack, setLibrarySubScreen } = useXedo();
@@ -136,6 +137,9 @@ export const PureAudioView: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
           </div>
         </div>
       </div>
+
+      {/* C++20 Native Audio & DSP Core */}
+      <CppEnginePanel />
 
       {/* Transparent Platform Processing Note */}
       <div className="rounded-2xl bg-[#F1F1F5] dark:bg-[#111118] border border-black/8 dark:border-white/8 p-5 flex items-start gap-3.5">
