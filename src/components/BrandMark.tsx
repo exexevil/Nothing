@@ -71,7 +71,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
       <button
         type="button"
         onClick={install}
-        className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors whitespace-nowrap shrink-0 min-h-[44px] bg-[var(--xedo-accent)] hover:bg-[var(--xedo-accent-hover)] text-white ${
+        className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors whitespace-nowrap shrink-0 min-h-[44px] bg-[var(--xedo-accent)] hover:bg-[var(--xedo-accent-hover)] text-[var(--xedo-cta-text)] ${
           compact ? 'px-3.5 py-2 text-xs' : 'px-4 py-2.5 text-sm'
         }`}
       >
@@ -97,17 +97,18 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
             <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#191922] p-6 border border-black/10 dark:border-white/10 shadow-2xl">
               <h3 className="text-lg font-semibold text-[#0F0F16] dark:text-white">Install XE DO on iPhone / iPad</h3>
-              <p className="mt-3 text-sm text-[#52525E] dark:text-[#A1A1AA] leading-relaxed">
-                1. Tap the <strong>Share</strong> icon in Safari&apos;s toolbar.<br />
-                2. Scroll down and select <strong>Add to Home Screen</strong>.<br />
-                3. Launch XE DO offline directly from your home screen.
-              </p>
+              <ol className="mt-3 space-y-1.5 text-sm text-[#52525E] dark:text-[#A1A1AA] leading-relaxed list-decimal list-inside">
+                <li>Open XE DO in <strong>Safari</strong>.</li>
+                <li>Tap the <strong>Share</strong> button.</li>
+                <li>Select <strong>Add to Home Screen</strong>.</li>
+                <li>Tap <strong>Add</strong>.</li>
+              </ol>
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-5 w-full min-h-[44px] rounded-xl bg-[var(--xedo-accent)] text-white text-sm font-medium hover:bg-[var(--xedo-accent-hover)] transition-colors"
+                className="mt-5 w-full min-h-[44px] rounded-xl bg-[var(--xedo-accent)] text-[var(--xedo-cta-text)] text-sm font-medium hover:bg-[var(--xedo-accent-hover)] transition-colors"
               >
-                Got it
+                Close
               </button>
             </div>
           </div>

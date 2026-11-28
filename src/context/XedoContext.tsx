@@ -163,6 +163,8 @@ export const XedoProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const tracksRef = useRef(tracks);
   tracksRef.current = tracks;
+  const videosRef = useRef(videos);
+  videosRef.current = videos;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const currentTrackIdRef = useRef(currentTrackId);
@@ -849,16 +851,76 @@ export const XedoProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const arr = Array.from(files);
       const newTracks: Track[] = [];
       const newVideos: VideoItem[] = [];
+      let duplicateCount = 0;
+      let quotaExceeded = false;
+
+      // Request persistent browser storage so imported media is protected from eviction
+      await xedoDb.requestPersistentStorage().catch(() => false);
+
+      const existingTracks = [...tracksRef.current];
+      const existingVideos = [...videosRef.current];
 
       for (const file of arr) {
         if (isSupportedAudioFile(file)) {
+          const isFileDuplicate = existingTracks.some(
+            (t) =>
+              t.sourceType === 'imported' &&
+              t.fileName === file.name &&
+              t.fileSize === file.size
+          );
+          if (isFileDuplicate) {
+            duplicateCount++;
+            continue;
+          }
+
           const track = await importAudioFile(file);
-          await xedoDb.saveTrack(track);
-          newTracks.push(track);
+          const isMetaDuplicate = existingTracks.some(
+            (t) =>
+              t.sourceType === 'imported' &&
+              t.title.toLowerCase() === track.title.toLowerCase() &&
+              t.artist.toLowerCase() === track.artist.toLowerCase() &&
+              Math.abs(t.duration - track.duration) < 1.5
+          );
+          if (isMetaDuplicate) {
+            duplicateCount++;
+            continue;
+          }
+
+          try {
+            await xedoDb.saveTrack(track);
+            newTracks.push(track);
+            existingTracks.push(track);
+          } catch (err) {
+            if (err instanceof DOMException && err.name === 'QuotaExceededError') {
+              quotaExceeded = true;
+              break;
+            }
+            throw err;
+          }
         } else if (isSupportedVideoFile(file)) {
+          const isVideoDuplicate = existingVideos.some(
+            (v) =>
+              v.sourceType === 'imported' &&
+              v.fileName === file.name &&
+              v.fileSize === file.size
+          );
+          if (isVideoDuplicate) {
+            duplicateCount++;
+            continue;
+          }
+
           const video = await importVideoFile(file);
-          await xedoDb.saveVideo(video);
-          newVideos.push(video);
+          try {
+            await xedoDb.saveVideo(video);
+            newVideos.push(video);
+            existingVideos.push(video);
+          } catch (err) {
+            if (err instanceof DOMException && err.name === 'QuotaExceededError') {
+              quotaExceeded = true;
+              break;
+            }
+            throw err;
+          }
         }
       }
 
@@ -870,10 +932,15 @@ export const XedoProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setVideos((prev) => [...newVideos, ...prev]);
       }
 
-      if (newTracks.length > 0 || newVideos.length > 0) {
+      if (quotaExceeded) {
+        notify('Device storage quota reached. Free space or remove large files.');
+      } else if (newTracks.length > 0 || newVideos.length > 0) {
+        const dupNote = duplicateCount > 0 ? ` (${duplicateCount} duplicate${duplicateCount === 1 ? '' : 's'} skipped)` : '';
         notify(
-          `Imported ${newTracks.length} audio track${newTracks.length === 1 ? '' : 's'} & ${newVideos.length} video${newVideos.length === 1 ? '' : 's'}`
+          `Imported ${newTracks.length} audio · ${newVideos.length} video${dupNote}`
         );
+      } else if (duplicateCount > 0) {
+        notify(`Skipped ${duplicateCount} duplicate file${duplicateCount === 1 ? '' : 's'} already in library.`);
       } else {
         notify('No supported audio or video files selected.');
       }

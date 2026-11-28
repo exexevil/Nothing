@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { XedoProvider, useXedo } from './context/XedoContext';
-import { EqualizerView } from './components/EqualizerView';
 import { HomeView } from './components/HomeView';
 import { MusicLibraryView } from './components/MusicLibraryView';
 import {
@@ -12,14 +11,41 @@ import {
   OfflineBannerAndToast,
 } from './components/NavigationChrome';
 import { NowPlayingView } from './components/NowPlayingView';
-import { PlaylistsView } from './components/PlaylistsView';
-import { PureAudioView } from './components/PureAudioView';
-import { QueueSheet } from './components/QueueSheet';
-import { SearchView } from './components/SearchView';
-import { AboutView, LibraryHubView, SettingsView } from './components/SettingsAndAboutView';
-import { SleepTimerView } from './components/SleepTimerView';
 import { OnboardingFlow, SplashScreen } from './components/SplashAndOnboarding';
-import { VideoLibraryView, VideoPlayerModal } from './components/VideoLibraryView';
+
+const EqualizerView = lazy(() =>
+  import('./components/EqualizerView').then((m) => ({ default: m.EqualizerView }))
+);
+const LibraryHubView = lazy(() =>
+  import('./components/SettingsAndAboutView').then((m) => ({ default: m.LibraryHubView }))
+);
+const PlaylistsView = lazy(() =>
+  import('./components/PlaylistsView').then((m) => ({ default: m.PlaylistsView }))
+);
+const PureAudioView = lazy(() =>
+  import('./components/PureAudioView').then((m) => ({ default: m.PureAudioView }))
+);
+const QueueSheet = lazy(() =>
+  import('./components/QueueSheet').then((m) => ({ default: m.QueueSheet }))
+);
+const SearchView = lazy(() =>
+  import('./components/SearchView').then((m) => ({ default: m.SearchView }))
+);
+const SettingsView = lazy(() =>
+  import('./components/SettingsAndAboutView').then((m) => ({ default: m.SettingsView }))
+);
+const AboutView = lazy(() =>
+  import('./components/SettingsAndAboutView').then((m) => ({ default: m.AboutView }))
+);
+const SleepTimerView = lazy(() =>
+  import('./components/SleepTimerView').then((m) => ({ default: m.SleepTimerView }))
+);
+const VideoLibraryView = lazy(() =>
+  import('./components/VideoLibraryView').then((m) => ({ default: m.VideoLibraryView }))
+);
+const VideoPlayerModal = lazy(() =>
+  import('./components/VideoLibraryView').then((m) => ({ default: m.VideoPlayerModal }))
+);
 
 const XedoShell: React.FC = () => {
   const {
@@ -94,7 +120,7 @@ const XedoShell: React.FC = () => {
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
           >
-            {renderMainContent()}
+            <Suspense fallback={null}>{renderMainContent()}</Suspense>
           </motion.div>
         </AnimatePresence>
       </main>
@@ -104,9 +130,11 @@ const XedoShell: React.FC = () => {
 
       {/* Full-Screen Overlays & Modals */}
       <NowPlayingView />
-      <QueueSheet />
-      <SearchView />
-      <VideoPlayerModal />
+      <Suspense fallback={null}>
+        <QueueSheet />
+        <SearchView />
+        <VideoPlayerModal />
+      </Suspense>
       <OnboardingFlow />
       <SplashScreen />
       <OfflineBannerAndToast />

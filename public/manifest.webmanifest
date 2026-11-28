@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "XE DO — Offline Music & Video Player",
+  "short_name": "XE DO",
+  "description": "Premium Offline Music and Video Player",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#09090D",
+  "theme_color": "#09090D",
+  "categories": ["music", "entertainment", "utilities"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

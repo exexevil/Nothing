@@ -414,6 +414,43 @@ class XedoDatabase {
   savePlaybackState(state: PlaybackStateRecord) {
     return this.putItem(STORES.playbackState, state);
   }
+
+  async requestPersistentStorage(): Promise<boolean> {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+        const already = await navigator.storage.persisted?.();
+        if (already) return true;
+        return await navigator.storage.persist();
+      }
+    } catch {
+      // Browser declined or unsupported
+    }
+    return false;
+  }
+
+  async getStorageStatus(): Promise<{
+    supported: boolean;
+    persisted: boolean;
+    usageBytes: number;
+    quotaBytes: number;
+  }> {
+    try {
+      const hasStorage = typeof navigator !== 'undefined' && Boolean(navigator.storage);
+      if (!hasStorage) {
+        return { supported: false, persisted: false, usageBytes: 0, quotaBytes: 0 };
+      }
+      const persisted = (await navigator.storage.persisted?.()) ?? false;
+      const est = (await navigator.storage.estimate?.()) ?? { usage: 0, quota: 0 };
+      return {
+        supported: true,
+        persisted,
+        usageBytes: est.usage ?? 0,
+        quotaBytes: est.quota ?? 0,
+      };
+    } catch {
+      return { supported: false, persisted: false, usageBytes: 0, quotaBytes: 0 };
+    }
+  }
 }
 
 export const xedoDb = new XedoDatabase();

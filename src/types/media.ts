@@ -48,6 +48,8 @@ export interface Track {
   isFavorite: boolean;
   sourceType: 'bundled' | 'imported';
   bundledPresetId?: string;
+  fileName?: string;
+  fileSize?: number;
   fileBlob?: Blob;
   fileMissing?: boolean;
 }
@@ -65,6 +67,8 @@ export interface VideoItem {
   lastPosition: number;
   sourceType: 'bundled' | 'imported';
   bundledVideoId?: string;
+  fileName?: string;
+  fileSize?: number;
   fileBlob?: Blob;
 }
 

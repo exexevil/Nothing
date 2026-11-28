@@ -13,6 +13,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { useXedo } from '../context/XedoContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { usePWAUpdate } from '../hooks/usePWAUpdate';
 import { NAV_LABELS } from '../utils/formatters';
 import { ArtCover, BrandMark } from './BrandMark';
 
@@ -138,7 +139,10 @@ export const MobileTopHeader: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <header className="lg:hidden sticky top-2 mx-3 mt-2 z-30 h-[48px] flex items-center justify-between px-3.5 rounded-2xl liquid-glass">
+    <header
+      style={{ top: 'max(0.5rem, env(safe-area-inset-top))' }}
+      className="lg:hidden sticky mx-3 mt-2 z-30 h-[48px] flex items-center justify-between px-3.5 rounded-2xl liquid-glass"
+    >
       <div className="flex items-center gap-2.5 shrink-0">
         <BrandMark size={24} />
         <span className="font-display text-base font-bold tracking-tight text-[#0F0F16] dark:text-white whitespace-nowrap">
@@ -201,7 +205,7 @@ export const MiniPlayer: React.FC = () => {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 16, scale: 0.97 }}
           transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-          className="fixed bottom-[76px] left-3 right-3 lg:bottom-4 lg:left-1/2 lg:-translate-x-1/2 lg:w-[min(92vw,720px)] z-30 rounded-2xl overflow-hidden liquid-glass"
+          className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] left-3 right-3 lg:bottom-4 lg:left-1/2 lg:-translate-x-1/2 lg:w-[min(92vw,720px)] z-30 rounded-2xl overflow-hidden liquid-glass"
         >
           {/* Thin accent progress strip */}
           <div className="h-[2px] w-full bg-black/8 dark:bg-white/10">
@@ -291,7 +295,7 @@ export const MobileBottomNav: React.FC = () => {
   return (
     <nav
       aria-label="Bottom Navigation"
-      className="lg:hidden fixed bottom-2.5 left-3 right-3 z-40 h-[58px] px-1.5 rounded-[22px] liquid-glass grid grid-cols-4 items-center overflow-hidden"
+      className="lg:hidden fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] left-3 right-3 z-40 h-[58px] px-1.5 rounded-[22px] liquid-glass grid grid-cols-4 items-center overflow-hidden"
     >
       <div
         aria-hidden="true"
@@ -336,14 +340,48 @@ export const MobileBottomNav: React.FC = () => {
 export const OfflineBannerAndToast: React.FC = () => {
   const isOnline = useOnlineStatus();
   const { toastMessage } = useXedo();
+  const { needRefresh, applyUpdate, dismissUpdate } = usePWAUpdate();
 
   return (
     <>
       {!isOnline && (
-        <div className="fixed top-16 lg:top-20 right-4 z-50 rounded-xl liquid-glass px-3.5 py-2 text-xs font-medium text-[#0F0F16] dark:text-white shadow-lg">
-          Offline Mode · Playing from Local Storage
+        <div
+          role="status"
+          className="fixed top-16 lg:top-20 right-4 z-50 rounded-xl liquid-glass px-3.5 py-2 text-xs font-medium text-[#0F0F16] dark:text-white shadow-lg"
+        >
+          Offline Mode · Local Library Ready
         </div>
       )}
+
+      <AnimatePresence>
+        {needRefresh && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="fixed top-16 lg:top-20 left-1/2 -translate-x-1/2 z-50 rounded-2xl liquid-glass px-4 py-2.5 flex items-center gap-3 shadow-2xl"
+          >
+            <span className="text-xs font-medium text-[#0F0F16] dark:text-white whitespace-nowrap">
+              New XE DO version ready
+            </span>
+            <button
+              type="button"
+              onClick={applyUpdate}
+              className="rounded-lg bg-[var(--xedo-accent)] text-[var(--xedo-cta-text)] px-3 py-1 text-xs font-semibold min-h-[32px] whitespace-nowrap"
+            >
+              Update
+            </button>
+            <button
+              type="button"
+              onClick={dismissUpdate}
+              className="text-xs text-[#52525E] dark:text-[#A1A1AA] hover:text-[#0F0F16] dark:hover:text-white px-1.5 py-1 min-h-[32px]"
+            >
+              Later
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <AnimatePresence>
         {toastMessage && (
           <motion.div

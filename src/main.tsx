@@ -1,8 +1,10 @@
 import { createRoot } from 'react-dom/client';
-import { registerSW } from 'virtual:pwa-register';
+import { initPWAInstallListeners } from './hooks/usePWAInstall';
+import { initServiceWorkerRegistration } from './hooks/usePWAUpdate';
 import App from './App.tsx';
 import './index.css';
 
-registerSW({ immediate: true });
+initPWAInstallListeners();
+initServiceWorkerRegistration();
 
 createRoot(document.getElementById('root')!).render(<App />);

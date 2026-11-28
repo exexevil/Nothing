@@ -58,6 +58,8 @@ class XedoAudioEngine {
     this.audio = new Audio();
     this.audio.preload = 'auto';
     this.audio.crossOrigin = 'anonymous';
+    this.audio.setAttribute('playsinline', '');
+    this.audio.setAttribute('x-webkit-airplay', 'allow');
 
     this.audio.addEventListener('ended', () => {
       this.onEndedCallback?.();
@@ -291,6 +293,11 @@ class XedoAudioEngine {
       navigator.mediaSession.setActionHandler('seekforward', () => {
         this.seek(Math.min(this.audio.duration || 0, this.audio.currentTime + 10));
       });
+      navigator.mediaSession.setActionHandler('stop', () => {
+        this.pause();
+        this.seek(0);
+        this.updateMediaSessionState('none');
+      });
     } catch {
       // Some browsers omit specific actions
     }
@@ -299,13 +306,23 @@ class XedoAudioEngine {
   private updateMediaSessionMetadata(track: Track) {
     if (!('mediaSession' in navigator)) return;
     try {
+      const artwork: MediaImage[] = track.artworkUrl
+        ? [
+            {
+              src: track.artworkUrl,
+              sizes: '512x512',
+              type: track.artworkUrl.startsWith('data:image/png') ? 'image/png' : 'image/jpeg',
+            },
+          ]
+        : [
+            { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+            { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          ];
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title,
         artist: track.artist,
         album: track.album,
-        artwork: track.artworkUrl
-          ? [{ src: track.artworkUrl, sizes: '512x512', type: 'image/jpeg' }]
-          : [{ src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' }],
+        artwork,
       });
     } catch {
       // ignore metadata failure

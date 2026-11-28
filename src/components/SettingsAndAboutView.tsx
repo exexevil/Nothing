@@ -1,7 +1,9 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  CheckCircle2,
   ChevronRight,
+  Download,
   FolderOpen,
   HardDrive,
   Info,
@@ -13,11 +15,15 @@ import {
   Shield,
   ShieldCheck,
   Sliders,
+  Smartphone,
   Sun,
 } from 'lucide-react';
 import { useXedo } from '../context/XedoContext';
-import { SEED_ARTWORK } from '../db/xedoDb';
+import { SEED_ARTWORK, xedoDb } from '../db/xedoDb';
+import { usePWAInstall } from '../hooks/usePWAInstall';
+import { usePWAUpdate } from '../hooks/usePWAUpdate';
 import { AppLanguage, RepeatMode, SortField } from '../types/media';
+import { formatBytes } from '../utils/formatters';
 import { PWAInstallButton } from './BrandMark';
 import { ThemeGallery } from './ThemeGallery';
 
@@ -152,8 +158,27 @@ export const SettingsView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   } = useXedo();
 
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [storageStatus, setStorageStatus] = useState<{
+    supported: boolean;
+    persisted: boolean;
+    usageBytes: number;
+    quotaBytes: number;
+  } | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
+
+  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const { needRefresh, swActive, applyUpdate, checkForUpdates } = usePWAUpdate();
+
+  const refreshStorageStatus = async () => {
+    const status = await xedoDb.getStorageStatus();
+    setStorageStatus(status);
+  };
+
+  useEffect(() => {
+    void refreshStorageStatus();
+  }, [tracks.length]);
 
   const knownFolders = useMemo(() => {
     const set = new Set<string>(['/Music/Studio Masters', '/Music/Nordic Acoustic', '/Music/Electronic', '/Imported Music']);
@@ -169,6 +194,23 @@ export const SettingsView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
       : [...settings.excludedFolders, folder];
     updateSettings({ excludedFolders: next });
     notify(exists ? `Included ${folder}` : `Excluded ${folder}`);
+  };
+
+  const handleProtectStorage = async () => {
+    const granted = await xedoDb.requestPersistentStorage();
+    await refreshStorageStatus();
+    notify(
+      granted
+        ? 'Persistent offline storage enabled for XE DO'
+        : 'Browser kept standard storage mode (persistent grant varies by browser)'
+    );
+  };
+
+  const handleCheckUpdate = async () => {
+    setCheckingUpdate(true);
+    const ok = await checkForUpdates();
+    setCheckingUpdate(false);
+    notify(ok ? 'Checked for app updates' : 'Offline or service worker unavailable');
   };
 
   return (
@@ -441,6 +483,142 @@ export const SettingsView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
               );
             })}
           </div>
+        </div>
+      </section>
+
+      {/* App Installation, Offline Storage & PWA */}
+      <section className="xedo-themed-surface rounded-2xl bg-white dark:bg-[#191922] border border-black/8 dark:border-white/8 p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <Smartphone className="w-4 h-4 text-[var(--xedo-accent-fg)]" />
+          <h2 className="text-sm font-semibold text-[#52525E] dark:text-[#A1A1AA]">
+            Install App &amp; Offline Storage
+          </h2>
+        </div>
+
+        {/* Install Status & Action */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-[#0F0F16] dark:text-white">
+              {isInstalled
+                ? 'Installed (Standalone Mode)'
+                : isInstallable
+                ? 'Ready to Install on This Device'
+                : isIOS
+                ? 'Install on iPhone / iPad via Safari'
+                : 'Install XE DO App'}
+            </p>
+            <p className="text-xs text-[#52525E] dark:text-[#A1A1AA] mt-0.5">
+              {isInstalled
+                ? 'Running in standalone PWA window with offline app shell caching.'
+                : isInstallable
+                ? 'Install XE DO to your home screen or app drawer for full offline access.'
+                : isIOS
+                ? 'Safari on iOS requires manual Add to Home Screen.'
+                : 'Use your browser’s Install App menu on Android, desktop Chrome, or Edge.'}
+            </p>
+          </div>
+
+          {isInstalled ? (
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 text-emerald-500 px-3.5 py-2 text-xs font-semibold shrink-0">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Installed</span>
+            </span>
+          ) : isInstallable ? (
+            <button
+              type="button"
+              onClick={() => void install()}
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--xedo-accent)] hover:bg-[var(--xedo-accent-hover)] text-[var(--xedo-cta-text)] px-4 py-2 text-xs font-semibold min-h-[42px] shrink-0"
+            >
+              <Download className="w-4 h-4" />
+              <span>Install XE DO</span>
+            </button>
+          ) : null}
+        </div>
+
+        {!isInstalled && isIOS && (
+          <ol className="rounded-xl bg-[#F1F1F5] dark:bg-[#111118] border border-black/6 dark:border-white/6 p-3.5 text-xs text-[#52525E] dark:text-[#A1A1AA] space-y-1.5 list-decimal list-inside">
+            <li>Open XE DO in Safari</li>
+            <li>Tap the Share button</li>
+            <li>Select Add to Home Screen</li>
+            <li>Tap Add</li>
+          </ol>
+        )}
+
+        {/* Offline Storage Persistence & Estimate */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-black/6 dark:border-white/6">
+          <div>
+            <p className="text-sm font-medium text-[#0F0F16] dark:text-white">
+              IndexedDB Offline Media Storage
+            </p>
+            <p className="text-xs text-[#52525E] dark:text-[#A1A1AA] mt-0.5">
+              {storageStatus?.supported
+                ? `${storageStatus.persisted ? 'Persisted (protected from auto-cleanup)' : 'Standard browser storage'} · ${formatBytes(storageStatus.usageBytes)} used${
+                    storageStatus.quotaBytes > 0 ? ` of ${formatBytes(storageStatus.quotaBytes)}` : ''
+                  }`
+                : 'Local IndexedDB active for imported audio & video blobs'}
+            </p>
+          </div>
+          {storageStatus?.supported && !storageStatus.persisted && (
+            <button
+              type="button"
+              onClick={() => void handleProtectStorage()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#F1F1F5] dark:bg-[#22222D] text-[#0F0F16] dark:text-white px-3.5 py-2 text-xs font-medium min-h-[40px] shrink-0"
+            >
+              <ShieldCheck className="w-4 h-4 text-[var(--xedo-accent-fg)]" />
+              <span>Protect Offline Storage</span>
+            </button>
+          )}
+        </div>
+
+        {/* Service Worker & App Updates */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-black/6 dark:border-white/6">
+          <div>
+            <p className="text-sm font-medium text-[#0F0F16] dark:text-white">
+              Offline App Shell &amp; Updates
+            </p>
+            <p className="text-xs text-[#52525E] dark:text-[#A1A1AA] mt-0.5">
+              {needRefresh
+                ? 'A newer version of XE DO is ready to apply.'
+                : swActive
+                ? 'Service Worker active · App shell cached for offline launch.'
+                : 'Service Worker active in production HTTPS builds.'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {needRefresh && (
+              <button
+                type="button"
+                onClick={() => void applyUpdate()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--xedo-accent)] text-[var(--xedo-cta-text)] px-3.5 py-2 text-xs font-semibold min-h-[40px]"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Apply Update</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void handleCheckUpdate()}
+              disabled={checkingUpdate}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#F1F1F5] dark:bg-[#22222D] text-[#0F0F16] dark:text-white px-3.5 py-2 text-xs font-medium min-h-[40px] disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-[var(--xedo-accent-fg)] ${checkingUpdate ? 'animate-spin' : ''}`} />
+              <span>{checkingUpdate ? 'Checking…' : 'Check for Updates'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Honest Platform Notes */}
+        <div className="rounded-xl bg-[#F1F1F5] dark:bg-[#111118] border border-black/6 dark:border-white/6 p-3.5 text-xs text-[#52525E] dark:text-[#A1A1AA] space-y-1">
+          <p className="font-medium text-[#0F0F16] dark:text-white">
+            Background Playback &amp; Android Packaging Notes
+          </p>
+          <p>
+            Lock-screen Media Session controls work in supported browsers (Android Chrome / Trusted Web Activity). iOS Safari and battery-saver OS modes may pause web audio when backgrounded.
+          </p>
+          <p>
+            When packaging with PWABuilder for Google Play, host your signing key fingerprint at{' '}
+            <span className="font-mono text-[#0F0F16] dark:text-white">/.well-known/assetlinks.json</span>.
+          </p>
         </div>
       </section>
 

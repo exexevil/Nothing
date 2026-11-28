@@ -243,6 +243,8 @@ export async function importAudioFile(file: File): Promise<Track> {
     lastPosition: 0,
     isFavorite: false,
     sourceType: 'imported',
+    fileName: file.name,
+    fileSize: file.size,
     fileBlob: file,
   };
 }
@@ -263,6 +265,8 @@ export async function importVideoFile(file: File): Promise<VideoItem> {
     addedAt: Date.now(),
     lastPosition: 0,
     sourceType: 'imported',
+    fileName: file.name,
+    fileSize: file.size,
     fileBlob: file,
   };
 }
