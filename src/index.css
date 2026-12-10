@@ -38,6 +38,211 @@
     --xedo-glass-border: rgba(147, 197, 253, 0.18);
   }
 
+  /* Theme 01 — Midnight Purple */
+  [data-player-theme="midnight-purple"] {
+    --xedo-accent: #8B5CF6;
+    --xedo-accent-hover: #7C3AED;
+    --xedo-accent-fg: #7C3AED;
+    --xedo-accent-secondary: #A276FF;
+    --xedo-accent-soft: rgba(139, 92, 246, 0.16);
+    --xedo-accent-border: rgba(139, 92, 246, 0.38);
+    --xedo-accent-glow: rgba(162, 118, 255, 0.45);
+    --xedo-cta-text: #FFFFFF;
+  }
+  .dark[data-player-theme="midnight-purple"],
+  .dark [data-player-theme="midnight-purple"] {
+    --xedo-accent-fg: #C084FC;
+    --xedo-accent-soft: rgba(139, 92, 246, 0.18);
+    --xedo-accent-border: rgba(139, 92, 246, 0.38);
+    --xedo-bg: #09090D;
+    --xedo-card: #14121D;
+    --xedo-elevated: #1E1A2B;
+    --xedo-border: rgba(162, 118, 255, 0.2);
+    --xedo-glass-start: rgba(22, 18, 36, 0.78);
+    --xedo-glass-end: rgba(11, 9, 18, 0.7);
+    --xedo-glass-border: rgba(192, 132, 252, 0.24);
+  }
+
+  /* Theme 02 — AMOLED Black */
+  [data-player-theme="amoled-black"] {
+    --xedo-accent: #18181B;
+    --xedo-accent-hover: #27272A;
+    --xedo-accent-fg: #18181B;
+    --xedo-accent-secondary: #71717A;
+    --xedo-accent-soft: rgba(24, 24, 27, 0.12);
+    --xedo-accent-border: rgba(24, 24, 27, 0.3);
+    --xedo-accent-glow: rgba(24, 24, 27, 0.16);
+    --xedo-cta-text: #FFFFFF;
+  }
+  .dark[data-player-theme="amoled-black"],
+  .dark [data-player-theme="amoled-black"] {
+    --xedo-accent: #FFFFFF;
+    --xedo-accent-hover: #E4E4E7;
+    --xedo-accent-fg: #FFFFFF;
+    --xedo-accent-secondary: #A1A1AA;
+    --xedo-accent-soft: rgba(255, 255, 255, 0.14);
+    --xedo-accent-border: rgba(255, 255, 255, 0.38);
+    --xedo-accent-glow: rgba(255, 255, 255, 0.12);
+    --xedo-cta-text: #000000;
+    --xedo-bg: #000000;
+    --xedo-card: #000000;
+    --xedo-elevated: #0D0D10;
+    --xedo-border: rgba(255, 255, 255, 0.14);
+    --xedo-glass-start: rgba(0, 0, 0, 0.92);
+    --xedo-glass-end: rgba(0, 0, 0, 0.88);
+    --xedo-glass-border: rgba(255, 255, 255, 0.16);
+  }
+
+  /* Theme 03 — Ocean Blue */
+  [data-player-theme="ocean-blue"] {
+    --xedo-accent: #0284C7;
+    --xedo-accent-hover: #0369A1;
+    --xedo-accent-fg: #0284C7;
+    --xedo-accent-secondary: #7DD3FC;
+    --xedo-accent-soft: rgba(2, 132, 199, 0.16);
+    --xedo-accent-border: rgba(2, 132, 199, 0.38);
+    --xedo-accent-glow: rgba(56, 189, 248, 0.38);
+    --xedo-cta-text: #FFFFFF;
+  }
+  .dark[data-player-theme="ocean-blue"],
+  .dark [data-player-theme="ocean-blue"] {
+    --xedo-accent-fg: #38BDF8;
+    --xedo-accent-soft: rgba(2, 132, 199, 0.18);
+    --xedo-accent-border: rgba(2, 132, 199, 0.38);
+    --xedo-bg: #061121;
+    --xedo-card: #0C1C33;
+    --xedo-elevated: #122947;
+    --xedo-border: rgba(56, 189, 248, 0.2);
+    --xedo-glass-start: rgba(11, 29, 54, 0.78);
+    --xedo-glass-end: rgba(6, 17, 33, 0.72);
+    --xedo-glass-border: rgba(125, 211, 252, 0.22);
+  }
+
+  /* Theme 04 — Sunset Orange */
+  [data-player-theme="sunset-orange"] {
+    --xedo-accent: #EA580C;
+    --xedo-accent-hover: #C2410C;
+    --xedo-accent-fg: #EA580C;
+    --xedo-accent-secondary: #FBBF24;
+    --xedo-accent-soft: rgba(234, 88, 12, 0.16);
+    --xedo-accent-border: rgba(234, 88, 12, 0.38);
+    --xedo-accent-glow: rgba(249, 115, 22, 0.45);
+    --xedo-cta-text: #FFFFFF;
+  }
+  .dark[data-player-theme="sunset-orange"],
+  .dark [data-player-theme="sunset-orange"] {
+    --xedo-accent-fg: #FB923C;
+    --xedo-accent-soft: rgba(234, 88, 12, 0.18);
+    --xedo-accent-border: rgba(234, 88, 12, 0.38);
+    --xedo-bg: #141010;
+    --xedo-card: #1E1715;
+    --xedo-elevated: #2A201C;
+    --xedo-border: rgba(251, 146, 60, 0.22);
+    --xedo-glass-start: rgba(34, 22, 18, 0.8);
+    --xedo-glass-end: rgba(20, 14, 13, 0.74);
+    --xedo-glass-border: rgba(251, 191, 36, 0.24);
+  }
+
+  /* Theme 05 — Rose Gold */
+  [data-player-theme="rose-gold"] {
+    --xedo-accent: #C9727B;
+    --xedo-accent-hover: #B55D67;
+    --xedo-accent-fg: #BE5A66;
+    --xedo-accent-secondary: #F5D0D3;
+    --xedo-accent-soft: rgba(201, 114, 123, 0.16);
+    --xedo-accent-border: rgba(201, 114, 123, 0.38);
+    --xedo-accent-glow: rgba(232, 180, 184, 0.36);
+    --xedo-cta-text: #FFFFFF;
+  }
+  .dark[data-player-theme="rose-gold"],
+  .dark [data-player-theme="rose-gold"] {
+    --xedo-accent-fg: #F2B8BE;
+    --xedo-accent-soft: rgba(201, 114, 123, 0.18);
+    --xedo-accent-border: rgba(201, 114, 123, 0.38);
+    --xedo-bg: #180A11;
+    --xedo-card: #24101A;
+    --xedo-elevated: #301723;
+    --xedo-border: rgba(232, 180, 184, 0.24);
+    --xedo-glass-start: rgba(38, 16, 27, 0.8);
+    --xedo-glass-end: rgba(24, 10, 17, 0.74);
+    --xedo-glass-border: rgba(244, 198, 202, 0.24);
+  }
+
+  /* Theme 06 — Forest Green */
+  [data-player-theme="forest-green"] {
+    --xedo-accent: #059669;
+    --xedo-accent-hover: #047857;
+    --xedo-accent-fg: #059669;
+    --xedo-accent-secondary: #6EE7B7;
+    --xedo-accent-soft: rgba(5, 150, 105, 0.16);
+    --xedo-accent-border: rgba(5, 150, 105, 0.38);
+    --xedo-accent-glow: rgba(16, 185, 129, 0.36);
+    --xedo-cta-text: #FFFFFF;
+  }
+  .dark[data-player-theme="forest-green"],
+  .dark [data-player-theme="forest-green"] {
+    --xedo-accent-fg: #34D399;
+    --xedo-accent-soft: rgba(5, 150, 105, 0.18);
+    --xedo-accent-border: rgba(5, 150, 105, 0.38);
+    --xedo-bg: #07130D;
+    --xedo-card: #0E1F16;
+    --xedo-elevated: #152C20;
+    --xedo-border: rgba(52, 211, 153, 0.2);
+    --xedo-glass-start: rgba(13, 33, 23, 0.78);
+    --xedo-glass-end: rgba(7, 19, 13, 0.72);
+    --xedo-glass-border: rgba(110, 231, 183, 0.22);
+  }
+
+  /* Theme 07 — Cyber Neon */
+  [data-player-theme="cyber-neon"] {
+    --xedo-accent: #00D2B8;
+    --xedo-accent-hover: #00B8A0;
+    --xedo-accent-fg: #0284C7;
+    --xedo-accent-secondary: #FF2A85;
+    --xedo-accent-soft: rgba(0, 210, 184, 0.16);
+    --xedo-accent-border: rgba(0, 210, 184, 0.38);
+    --xedo-accent-glow: rgba(0, 245, 212, 0.45);
+    --xedo-cta-text: #05070B;
+  }
+  .dark[data-player-theme="cyber-neon"],
+  .dark [data-player-theme="cyber-neon"] {
+    --xedo-accent-fg: #00F5D4;
+    --xedo-accent-soft: rgba(0, 210, 184, 0.18);
+    --xedo-accent-border: rgba(0, 210, 184, 0.38);
+    --xedo-bg: #05070B;
+    --xedo-card: #0C1018;
+    --xedo-elevated: #131A26;
+    --xedo-border: rgba(0, 245, 212, 0.28);
+    --xedo-glass-start: rgba(10, 14, 24, 0.84);
+    --xedo-glass-end: rgba(5, 7, 11, 0.78);
+    --xedo-glass-border: rgba(0, 245, 212, 0.32);
+  }
+
+  /* Theme 08 — Liquid Glass */
+  [data-player-theme="liquid-glass"] {
+    --xedo-accent: #1D4ED8;
+    --xedo-accent-hover: #1E40AF;
+    --xedo-accent-fg: #1D4ED8;
+    --xedo-accent-secondary: #3B82F6;
+    --xedo-accent-soft: rgba(29, 78, 216, 0.16);
+    --xedo-accent-border: rgba(29, 78, 216, 0.38);
+    --xedo-accent-glow: rgba(59, 130, 246, 0.4);
+    --xedo-cta-text: #FFFFFF;
+  }
+  .dark[data-player-theme="liquid-glass"],
+  .dark [data-player-theme="liquid-glass"] {
+    --xedo-accent-fg: #60A5FA;
+    --xedo-accent-soft: rgba(29, 78, 216, 0.18);
+    --xedo-accent-border: rgba(29, 78, 216, 0.38);
+    --xedo-bg: #09090D;
+    --xedo-card: #141926;
+    --xedo-elevated: #1C2438;
+    --xedo-border: rgba(147, 197, 253, 0.18);
+    --xedo-glass-start: rgba(19, 27, 46, 0.72);
+    --xedo-glass-end: rgba(11, 15, 26, 0.62);
+    --xedo-glass-border: rgba(147, 197, 253, 0.2);
+  }
+
   html {
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
@@ -93,7 +298,8 @@
     0 14px 44px rgba(0, 0, 0, 0.55);
 }
 
-.dark[data-player-theme="amoled-black"] .liquid-glass {
+.dark[data-player-theme="amoled-black"] .liquid-glass,
+[data-theme-mode="dark"][data-player-theme="amoled-black"] .liquid-glass {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
@@ -123,16 +329,22 @@
     0 6px 20px var(--xedo-accent-soft);
 }
 
-.dark[data-player-theme="amoled-black"] .liquid-glass-pill {
+.dark[data-player-theme="amoled-black"] .liquid-glass-pill,
+[data-theme-mode="dark"][data-player-theme="amoled-black"] .liquid-glass-pill {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.28);
   box-shadow: none;
 }
 
 /* AMOLED pure black surface discipline across cards when AMOLED Black is active in Dark Mode */
-.dark[data-player-theme="amoled-black"] .xedo-themed-surface {
+.dark[data-player-theme="amoled-black"] .xedo-themed-surface,
+[data-theme-mode="dark"][data-player-theme="amoled-black"] .xedo-themed-surface {
   background-color: #000000 !important;
   border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+[data-animation-intensity="minimal"] .animate-ambient-float {
+  animation: none !important;
 }
 
 /* Cyber Neon architectural grid backdrop */

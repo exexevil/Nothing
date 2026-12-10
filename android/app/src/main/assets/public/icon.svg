@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#09090D"/>
+  <defs>
+    <linearGradient id="xedoGrad" x1="120" y1="100" x2="392" y2="412" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A276FF"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+  </defs>
+  <rect x="128" y="220" width="24" height="72" rx="12" fill="url(#xedoGrad)"/>
+  <rect x="176" y="172" width="24" height="168" rx="12" fill="url(#xedoGrad)"/>
+  <rect x="224" y="124" width="24" height="264" rx="12" fill="url(#xedoGrad)"/>
+  <rect x="272" y="152" width="24" height="208" rx="12" fill="url(#xedoGrad)"/>
+  <rect x="320" y="196" width="24" height="120" rx="12" fill="url(#xedoGrad)"/>
+  <rect x="368" y="232" width="20" height="48" rx="10" fill="url(#xedoGrad)"/>
+</svg>

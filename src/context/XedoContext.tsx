@@ -1,4 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { App as CapApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import { audioEngine } from '../audio/audioEngine';
 import {
   importAudioFile,
@@ -114,6 +117,7 @@ interface XedoContextValue {
   // Settings & Player Themes
   updateSettings: (patch: Partial<UserSettings>) => void;
   resetOnboarding: () => void;
+  mainContainerRef: React.RefObject<HTMLDivElement | null>;
   resolvedTheme: ResolvedPlayerTheme;
   previewThemeId: PlayerThemeId | null;
   startThemePreview: (id: PlayerThemeId) => Promise<void>;
@@ -144,6 +148,10 @@ export const XedoProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [searchOpen, setSearchOpen] = useState(false);
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
   const [previewThemeId, setPreviewThemeId] = useState<PlayerThemeId | null>(null);
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedPlayerTheme>(() =>
+    resolvePlayerTheme(DEFAULT_USER_SETTINGS.activeThemeId, DEFAULT_USER_SETTINGS.themeCustomization)
+  );
+  const mainContainerRef = useRef<HTMLDivElement | null>(null);
 
   const [currentTrackId, setCurrentTrackId] = useState<string | null>(null);
   const [queueIds, setQueueIds] = useState<string[]>([]);
@@ -175,6 +183,22 @@ export const XedoProvider: React.FC<{ children: React.ReactNode }> = ({ children
   historyIdsRef.current = historyIds;
   const sleepTimerRef = useRef(sleepTimer);
   sleepTimerRef.current = sleepTimer;
+  const activeSectionRef = useRef(activeSection);
+  activeSectionRef.current = activeSection;
+  const librarySubScreenRef = useRef(librarySubScreen);
+  librarySubScreenRef.current = librarySubScreen;
+  const nowPlayingOpenRef = useRef(nowPlayingOpen);
+  nowPlayingOpenRef.current = nowPlayingOpen;
+  const queueOpenRef = useRef(queueOpen);
+  queueOpenRef.current = queueOpen;
+  const searchOpenRef = useRef(searchOpen);
+  searchOpenRef.current = searchOpen;
+  const activeVideoIdRef = useRef(activeVideoId);
+  activeVideoIdRef.current = activeVideoId;
+  const previewThemeIdRef = useRef(previewThemeId);
+  previewThemeIdRef.current = previewThemeId;
+  const positionRef = useRef(position);
+  positionRef.current = position;
 
   const toastTimeoutRef = useRef<number | null>(null);
   const lastSavedPosTimeRef = useRef<number>(0);
@@ -200,58 +224,115 @@ export const XedoProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [eqPresets, settings.activeEqPresetId]
   );
 
-  const resolvedTheme = useMemo(
-    () =>
-      previewThemeId
-        ? resolvePlayerTheme(previewThemeId, DEFAULT_THEME_CUSTOMIZATION)
-        : resolvePlayerTheme(settings.activeThemeId || 'liquid-glass', settings.themeCustomization),
-    [previewThemeId, settings.activeThemeId, settings.themeCustomization]
-  );
+  // Synchronize resolvedTheme state whenever active theme, preview theme, or customization changes
+  useEffect(() => {
+    const nextResolved = previewThemeId
+      ? resolvePlayerTheme(previewThemeId, DEFAULT_THEME_CUSTOMIZATION)
+      : resolvePlayerTheme(
+          settings.activeThemeId || 'liquid-glass',
+          settings.themeCustomization
+        );
+    setResolvedTheme(nextResolved);
+  }, [previewThemeId, settings.activeThemeId, settings.themeCustomization]);
 
-  // Apply theme, surfaces, and accent color CSS custom properties to <html>
+  // Apply theme data-attributes to both <html> and the main container so index.css CSS variables
+  // activate cleanly without touching or interrupting active audioEngine playback.
   useEffect(() => {
     const root = document.documentElement;
-    if (settings.theme === 'dark') {
+    const mainEl = mainContainerRef.current;
+    const isDark = settings.theme === 'dark';
+
+    if (isDark) {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
     }
-    root.setAttribute('data-player-theme', resolvedTheme.id);
 
-    const isDark = settings.theme === 'dark';
-    root.style.setProperty('--xedo-accent', resolvedTheme.accentPrimary);
-    root.style.setProperty('--xedo-accent-hover', resolvedTheme.accentHover);
-    root.style.setProperty(
+    const applyDataAttributes = (el: HTMLElement | null) => {
+      if (!el) return;
+      el.setAttribute('data-player-theme', resolvedTheme.id);
+      el.setAttribute('data-theme-mode', settings.theme);
+      el.setAttribute('data-artwork-shape', resolvedTheme.artworkShape);
+      el.setAttribute('data-button-style', resolvedTheme.buttonStyle);
+      el.setAttribute('data-visualizer-style', resolvedTheme.visualizerStyle);
+      el.setAttribute('data-animation-intensity', resolvedTheme.animationIntensity);
+      el.setAttribute('data-theme-customized', resolvedTheme.hasCustomOverrides ? 'true' : 'false');
+    };
+
+    applyDataAttributes(root);
+    applyDataAttributes(mainEl);
+
+    const customVarKeys = [
+      '--xedo-accent',
+      '--xedo-accent-hover',
       '--xedo-accent-fg',
-      isDark ? resolvedTheme.accentFgDark : resolvedTheme.accentFgLight
-    );
-    root.style.setProperty('--xedo-accent-secondary', resolvedTheme.accentSecondary);
-    root.style.setProperty('--xedo-accent-soft', resolvedTheme.accentSoft);
-    root.style.setProperty('--xedo-accent-border', resolvedTheme.accentBorder);
-    root.style.setProperty('--xedo-accent-glow', resolvedTheme.accentGlow);
-    root.style.setProperty('--xedo-cta-text', resolvedTheme.ctaText);
+      '--xedo-accent-secondary',
+      '--xedo-accent-soft',
+      '--xedo-accent-border',
+      '--xedo-accent-glow',
+      '--xedo-cta-text',
+      '--xedo-bg',
+      '--xedo-card',
+      '--xedo-elevated',
+      '--xedo-border',
+      '--xedo-glass-start',
+      '--xedo-glass-end',
+      '--xedo-glass-border',
+    ];
 
-    if (isDark) {
-      root.style.setProperty('--xedo-bg', resolvedTheme.backgroundColor);
-      root.style.setProperty('--xedo-card', resolvedTheme.cardBg);
-      root.style.setProperty('--xedo-elevated', resolvedTheme.elevatedBg);
-      root.style.setProperty('--xedo-border', resolvedTheme.border);
-      root.style.setProperty('--xedo-glass-start', resolvedTheme.glassStart);
-      root.style.setProperty('--xedo-glass-end', resolvedTheme.glassEnd);
-      root.style.setProperty('--xedo-glass-border', resolvedTheme.glassBorder);
-    } else {
-      root.style.setProperty('--xedo-bg', '#F8F8FA');
-      root.style.setProperty('--xedo-card', '#FFFFFF');
-      root.style.setProperty('--xedo-elevated', '#F1F1F5');
-      root.style.setProperty('--xedo-border', 'rgba(15, 23, 42, 0.08)');
-      root.style.setProperty('--xedo-glass-start', 'rgba(255, 255, 255, 0.84)');
-      root.style.setProperty('--xedo-glass-end', 'rgba(241, 245, 255, 0.7)');
-      root.style.setProperty('--xedo-glass-border', 'rgba(15, 23, 42, 0.1)');
-    }
+    const syncCustomOverrides = (el: HTMLElement | null) => {
+      if (!el) return;
+      if (!resolvedTheme.hasCustomOverrides) {
+        // Let [data-player-theme="..."] CSS variables in index.css drive the palette cleanly
+        for (const prop of customVarKeys) {
+          el.style.removeProperty(prop);
+        }
+        return;
+      }
+
+      el.style.setProperty('--xedo-accent', resolvedTheme.accentPrimary);
+      el.style.setProperty('--xedo-accent-hover', resolvedTheme.accentHover);
+      el.style.setProperty(
+        '--xedo-accent-fg',
+        isDark ? resolvedTheme.accentFgDark : resolvedTheme.accentFgLight
+      );
+      el.style.setProperty('--xedo-accent-secondary', resolvedTheme.accentSecondary);
+      el.style.setProperty('--xedo-accent-soft', resolvedTheme.accentSoft);
+      el.style.setProperty('--xedo-accent-border', resolvedTheme.accentBorder);
+      el.style.setProperty('--xedo-accent-glow', resolvedTheme.accentGlow);
+      el.style.setProperty('--xedo-cta-text', resolvedTheme.ctaText);
+
+      if (isDark) {
+        el.style.setProperty('--xedo-bg', resolvedTheme.backgroundColor);
+        el.style.setProperty('--xedo-card', resolvedTheme.cardBg);
+        el.style.setProperty('--xedo-elevated', resolvedTheme.elevatedBg);
+        el.style.setProperty('--xedo-border', resolvedTheme.border);
+        el.style.setProperty('--xedo-glass-start', resolvedTheme.glassStart);
+        el.style.setProperty('--xedo-glass-end', resolvedTheme.glassEnd);
+        el.style.setProperty('--xedo-glass-border', resolvedTheme.glassBorder);
+      } else {
+        el.style.removeProperty('--xedo-bg');
+        el.style.removeProperty('--xedo-card');
+        el.style.removeProperty('--xedo-elevated');
+        el.style.removeProperty('--xedo-border');
+        el.style.removeProperty('--xedo-glass-start');
+        el.style.removeProperty('--xedo-glass-end');
+        el.style.removeProperty('--xedo-glass-border');
+      }
+    };
+
+    syncCustomOverrides(root);
+    syncCustomOverrides(mainEl);
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute('content', isDark ? resolvedTheme.backgroundColor : '#F8F8FA');
+    }
+
+    if (Capacitor.isNativePlatform()) {
+      const barColor = isDark ? resolvedTheme.backgroundColor : '#F8F8FA';
+      StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light }).catch(() => undefined);
+      StatusBar.setBackgroundColor({ color: barColor }).catch(() => undefined);
     }
   }, [settings.theme, resolvedTheme]);
 
@@ -277,6 +358,59 @@ export const XedoProvider: React.FC<{ children: React.ReactNode }> = ({ children
     },
     []
   );
+
+  // Android hardware/gesture back button & lifecycle persistence
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    const backPromise = CapApp.addListener('backButton', () => {
+      if (activeVideoIdRef.current) {
+        setActiveVideoId(null);
+        return;
+      }
+      if (searchOpenRef.current) {
+        setSearchOpen(false);
+        return;
+      }
+      if (queueOpenRef.current) {
+        setQueueOpen(false);
+        return;
+      }
+      if (nowPlayingOpenRef.current) {
+        if (previewThemeIdRef.current) {
+          setPreviewThemeId(null);
+        }
+        setNowPlayingOpen(false);
+        return;
+      }
+      if (activeSectionRef.current === 'library' && librarySubScreenRef.current !== 'hub') {
+        setLibrarySubScreen('hub');
+        return;
+      }
+      if (activeSectionRef.current !== 'home') {
+        setActiveSection('home');
+        return;
+      }
+      // Minimize rather than exiting so offline music continues cleanly
+      CapApp.minimizeApp().catch(() => undefined);
+    });
+
+    const statePromise = CapApp.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive && currentTrackIdRef.current) {
+        persistPlaybackState(
+          currentTrackIdRef.current,
+          queueIdsRef.current,
+          historyIdsRef.current,
+          positionRef.current
+        );
+      }
+    });
+
+    return () => {
+      backPromise.then((h) => h.remove()).catch(() => undefined);
+      statePromise.then((h) => h.remove()).catch(() => undefined);
+    };
+  }, [persistPlaybackState]);
 
   const playTrackInternal = useCallback(
     async (trackId: string, customQueueIds?: string[], startPos = 0, autoPlay = true) => {
@@ -1017,22 +1151,31 @@ export const XedoProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await audioEngine.loadTrack(firstTrack, 0, false);
     }
     setPreviewThemeId(id);
+    setResolvedTheme(resolvePlayerTheme(id, DEFAULT_THEME_CUSTOMIZATION));
     setNowPlayingOpen(true);
   }, []);
 
   const cancelThemePreview = useCallback(() => {
     setPreviewThemeId(null);
+    setResolvedTheme(
+      resolvePlayerTheme(
+        settingsRef.current.activeThemeId || 'liquid-glass',
+        settingsRef.current.themeCustomization
+      )
+    );
     setNowPlayingOpen(false);
   }, []);
 
   const applyTheme = useCallback(
     (id: PlayerThemeId) => {
       const bp = getThemeBlueprint(id);
+      const nextCustomization = { ...DEFAULT_THEME_CUSTOMIZATION };
       updateSettings({
         activeThemeId: id,
-        themeCustomization: { ...DEFAULT_THEME_CUSTOMIZATION },
+        themeCustomization: nextCustomization,
       });
       setPreviewThemeId(null);
+      setResolvedTheme(resolvePlayerTheme(id, nextCustomization));
       notify(`Applied ${bp.name} theme`);
     },
     [notify, updateSettings]
@@ -1040,30 +1183,42 @@ export const XedoProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateThemeCustomization = useCallback(
     (patch: Partial<ThemeCustomization>) => {
+      const nextCustomization = {
+        ...settingsRef.current.themeCustomization,
+        ...patch,
+      };
       updateSettings({
-        themeCustomization: {
-          ...settingsRef.current.themeCustomization,
-          ...patch,
-        },
+        themeCustomization: nextCustomization,
       });
+      setResolvedTheme(
+        resolvePlayerTheme(
+          settingsRef.current.activeThemeId || 'liquid-glass',
+          nextCustomization
+        )
+      );
     },
     [updateSettings]
   );
 
   const resetThemeCustomization = useCallback(() => {
-    const bp = getThemeBlueprint(settingsRef.current.activeThemeId || 'liquid-glass');
+    const activeId = settingsRef.current.activeThemeId || 'liquid-glass';
+    const bp = getThemeBlueprint(activeId);
+    const nextCustomization = { ...DEFAULT_THEME_CUSTOMIZATION };
     updateSettings({
-      themeCustomization: { ...DEFAULT_THEME_CUSTOMIZATION },
+      themeCustomization: nextCustomization,
     });
+    setResolvedTheme(resolvePlayerTheme(activeId, nextCustomization));
     notify(`Reset ${bp.name} customizations to default`);
   }, [notify, updateSettings]);
 
   const resetAllThemeDefaults = useCallback(() => {
+    const nextCustomization = { ...DEFAULT_THEME_CUSTOMIZATION };
     updateSettings({
       activeThemeId: 'liquid-glass',
-      themeCustomization: { ...DEFAULT_THEME_CUSTOMIZATION },
+      themeCustomization: nextCustomization,
     });
     setPreviewThemeId(null);
+    setResolvedTheme(resolvePlayerTheme('liquid-glass', nextCustomization));
     notify('Restored default Liquid Glass theme');
   }, [notify, updateSettings]);
 
@@ -1147,6 +1302,7 @@ export const XedoProvider: React.FC<{ children: React.ReactNode }> = ({ children
     saveVideoProgress,
     updateSettings,
     resetOnboarding,
+    mainContainerRef,
     resolvedTheme,
     previewThemeId,
     startThemePreview,

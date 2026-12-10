@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { registerSW } from 'virtual:pwa-register';
 
 let swNeedRefresh = false;
@@ -13,7 +14,14 @@ function notify() {
 }
 
 export function initServiceWorkerRegistration() {
-  if (swRegistered || typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+  if (
+    swRegistered ||
+    typeof window === 'undefined' ||
+    Capacitor.isNativePlatform() ||
+    !('serviceWorker' in navigator)
+  ) {
+    return;
+  }
   swRegistered = true;
 
   try {

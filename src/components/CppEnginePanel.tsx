@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { CheckCircle2, Cpu, Download, Play, RefreshCw, Square, Terminal } from 'lucide-react';
 import { useXedo } from '../context/XedoContext';
 
 interface CppStatus {
   available: boolean;
+  nativeAndroid?: boolean;
   engine?: string;
   compiler?: string;
   cppStandard?: string;
@@ -39,6 +41,28 @@ interface CppRenderMetrics {
   spectrumBins: number[];
 }
 
+interface CppRenderResponse {
+  metrics: CppRenderMetrics;
+  wavBase64: string;
+}
+
+interface XedoCppNativePlugin {
+  getStatus(): Promise<CppStatus>;
+  runSelfTest(): Promise<CppTestResult>;
+  renderWav(options: {
+    pureAudioMode: boolean;
+    bands: number[];
+    bassBoost: number;
+    trebleBoost: number;
+    reverbMix: number;
+    stereoWidth: number;
+    freqHz: number;
+    durationSec: number;
+  }): Promise<CppRenderResponse>;
+}
+
+const XedoCpp = registerPlugin<XedoCppNativePlugin>('XedoCpp');
+
 export const CppEnginePanel: React.FC = () => {
   const { settings, activePreset, notify } = useXedo();
   const [status, setStatus] = useState<CppStatus | null>(null);
@@ -49,21 +73,37 @@ export const CppEnginePanel: React.FC = () => {
   const [renderingWav, setRenderingWav] = useState(false);
   const [isAuditioning, setIsAuditioning] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const isNative = Capacitor.isNativePlatform();
 
   useEffect(() => {
     let active = true;
-    fetch('/api/cpp/status')
-      .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then((data: CppStatus) => {
+    const loadStatus = async () => {
+      if (isNative) {
+        try {
+          const data = await XedoCpp.getStatus();
+          if (active) setStatus(data);
+          return;
+        } catch {
+          if (active) setStatus({ available: false, nativeAndroid: true });
+          return;
+        }
+      }
+
+      try {
+        const res = await fetch('/api/cpp/status');
+        if (!res.ok) throw new Error('Unavailable');
+        const data = (await res.json()) as CppStatus;
         if (active) setStatus(data);
-      })
-      .catch(() => {
+      } catch {
         if (active) setStatus({ available: false });
-      });
+      }
+    };
+
+    void loadStatus();
     return () => {
       active = false;
     };
-  }, []);
+  }, [isNative]);
 
   useEffect(() => {
     return () => {
@@ -77,9 +117,14 @@ export const CppEnginePanel: React.FC = () => {
   const handleRunTests = async () => {
     setRunningTest(true);
     try {
-      const res = await fetch('/api/cpp/test', { method: 'POST' });
-      if (!res.ok) throw new Error('C++20 host unavailable');
-      const data = (await res.json()) as CppTestResult;
+      let data: CppTestResult;
+      if (isNative) {
+        data = await XedoCpp.runSelfTest();
+      } else {
+        const res = await fetch('/api/cpp/test', { method: 'POST' });
+        if (!res.ok) throw new Error('C++20 host unavailable');
+        data = (await res.json()) as CppTestResult;
+      }
       setTestResult(data);
       notify(data.passed ? 'C++20 DSP self-test passed' : 'C++20 test reported failure');
     } catch {
@@ -92,25 +137,30 @@ export const CppEnginePanel: React.FC = () => {
   const handleRenderAudition = async () => {
     setRenderingWav(true);
     try {
-      const res = await fetch('/api/cpp/render-wav', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          pureAudioMode: settings.pureAudioMode,
-          bands: activePreset.bands,
-          bassBoost: activePreset.bassBoost,
-          trebleBoost: activePreset.trebleBoost,
-          reverbMix: activePreset.reverbMix,
-          stereoWidth: activePreset.stereoWidth,
-          freqHz: 220,
-          durationSec: 2.2,
-        }),
-      });
-      if (!res.ok) throw new Error('Render failed');
-      const data = (await res.json()) as {
-        metrics: CppRenderMetrics;
-        wavBase64: string;
+      const payload = {
+        pureAudioMode: settings.pureAudioMode,
+        bands: activePreset.bands,
+        bassBoost: activePreset.bassBoost,
+        trebleBoost: activePreset.trebleBoost,
+        reverbMix: activePreset.reverbMix,
+        stereoWidth: activePreset.stereoWidth,
+        freqHz: 220,
+        durationSec: 2.2,
       };
+
+      let data: CppRenderResponse;
+      if (isNative) {
+        data = await XedoCpp.renderWav(payload);
+      } else {
+        const res = await fetch('/api/cpp/render-wav', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error('Render failed');
+        data = (await res.json()) as CppRenderResponse;
+      }
+
       const binary = atob(data.wavBase64);
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) {
@@ -138,7 +188,11 @@ export const CppEnginePanel: React.FC = () => {
           : `Playing C++20 DSP WAV (${activePreset.name})`
       );
     } catch {
-      notify('C++20 WAV render requires active local server bridge');
+      notify(
+        isNative
+          ? 'C++20 NDK render failed on device'
+          : 'C++20 WAV render requires active local server bridge'
+      );
     } finally {
       setRenderingWav(false);
     }
@@ -165,7 +219,7 @@ export const CppEnginePanel: React.FC = () => {
             </h3>
             <p className="text-xs text-[#52525E] dark:text-[#A1A1AA] mt-0.5">
               {status?.available
-                ? `Connected · ${status.cppStandard} (GCC ${status.compiler}) · Biquad 10-Band EQ & True-Bypass Engine`
+                ? `Connected · ${status.cppStandard} (${status.nativeAndroid ? 'Android NDK JNI' : `GCC ${status.compiler}`}) · Biquad 10-Band EQ & True-Bypass Engine`
                 : 'Offline Client Mode · C++20 source core located in cpp/ (CMake + Makefile)'}
             </p>
           </div>
@@ -179,7 +233,13 @@ export const CppEnginePanel: React.FC = () => {
           }`}
         >
           <Terminal className="w-3.5 h-3.5" />
-          <span>{status?.available ? 'C++20 Binary Ready' : 'Static Offline Fallback'}</span>
+          <span>
+            {status?.available
+              ? status.nativeAndroid
+                ? 'Android NDK C++20 Ready'
+                : 'C++20 Binary Ready'
+              : 'Static Offline Fallback'}
+          </span>
         </span>
       </div>
 

@@ -54,6 +54,7 @@ const XedoShell: React.FC = () => {
     setLibrarySubScreen,
     currentTrack,
     settings,
+    mainContainerRef,
     resolvedTheme,
   } = useXedo();
 
@@ -88,6 +89,15 @@ const XedoShell: React.FC = () => {
 
   return (
     <div
+      id="xedo-main-container"
+      ref={mainContainerRef}
+      data-player-theme={resolvedTheme.id}
+      data-theme-mode={settings.theme}
+      data-artwork-shape={resolvedTheme.artworkShape}
+      data-button-style={resolvedTheme.buttonStyle}
+      data-visualizer-style={resolvedTheme.visualizerStyle}
+      data-animation-intensity={resolvedTheme.animationIntensity}
+      data-theme-customized={resolvedTheme.hasCustomOverrides ? 'true' : 'false'}
       className={`relative min-h-screen flex flex-col bg-[var(--xedo-bg)] text-[#0F0F16] dark:text-white transition-colors duration-300 overflow-x-clip ${
         isDark && resolvedTheme.blueprint.hasGridBackdrop ? 'xedo-cyber-grid' : ''
       }`}

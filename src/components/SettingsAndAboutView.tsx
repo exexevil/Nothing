@@ -18,6 +18,7 @@ import {
   Smartphone,
   Sun,
 } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 import { useXedo } from '../context/XedoContext';
 import { SEED_ARTWORK, xedoDb } from '../db/xedoDb';
 import { usePWAInstall } from '../hooks/usePWAInstall';
@@ -169,6 +170,7 @@ export const SettingsView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
 
+  const isNativeAndroid = Capacitor.isNativePlatform();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const { needRefresh, swActive, applyUpdate, checkForUpdates } = usePWAUpdate();
 
@@ -500,7 +502,9 @@ export const SettingsView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <p className="text-sm font-medium text-[#0F0F16] dark:text-white">
-              {isInstalled
+              {isNativeAndroid
+                ? 'Installed (Native Android App)'
+                : isInstalled
                 ? 'Installed (Standalone Mode)'
                 : isInstallable
                 ? 'Ready to Install on This Device'
@@ -509,7 +513,9 @@ export const SettingsView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                 : 'Install XE DO App'}
             </p>
             <p className="text-xs text-[#52525E] dark:text-[#A1A1AA] mt-0.5">
-              {isInstalled
+              {isNativeAndroid
+                ? 'Running natively via Capacitor Android with bundled offline assets and NDK C++20 DSP.'
+                : isInstalled
                 ? 'Running in standalone PWA window with offline app shell caching.'
                 : isInstallable
                 ? 'Install XE DO to your home screen or app drawer for full offline access.'
@@ -519,10 +525,10 @@ export const SettingsView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
             </p>
           </div>
 
-          {isInstalled ? (
+          {isNativeAndroid || isInstalled ? (
             <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 text-emerald-500 px-3.5 py-2 text-xs font-semibold shrink-0">
               <CheckCircle2 className="w-4 h-4" />
-              <span>Installed</span>
+              <span>{isNativeAndroid ? 'Android Native' : 'Installed'}</span>
             </span>
           ) : isInstallable ? (
             <button
@@ -536,7 +542,7 @@ export const SettingsView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
           ) : null}
         </div>
 
-        {!isInstalled && isIOS && (
+        {!isNativeAndroid && !isInstalled && isIOS && (
           <ol className="rounded-xl bg-[#F1F1F5] dark:bg-[#111118] border border-black/6 dark:border-white/6 p-3.5 text-xs text-[#52525E] dark:text-[#A1A1AA] space-y-1.5 list-decimal list-inside">
             <li>Open XE DO in Safari</li>
             <li>Tap the Share button</li>
@@ -571,55 +577,59 @@ export const SettingsView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
           )}
         </div>
 
-        {/* Service Worker & App Updates */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-black/6 dark:border-white/6">
-          <div>
-            <p className="text-sm font-medium text-[#0F0F16] dark:text-white">
-              Offline App Shell &amp; Updates
-            </p>
-            <p className="text-xs text-[#52525E] dark:text-[#A1A1AA] mt-0.5">
-              {needRefresh
-                ? 'A newer version of XE DO is ready to apply.'
-                : swActive
-                ? 'Service Worker active · App shell cached for offline launch.'
-                : 'Service Worker active in production HTTPS builds.'}
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {needRefresh && (
+        {/* Service Worker & App Updates (Web/PWA builds) */}
+        {!isNativeAndroid && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-black/6 dark:border-white/6">
+            <div>
+              <p className="text-sm font-medium text-[#0F0F16] dark:text-white">
+                Offline App Shell &amp; Updates
+              </p>
+              <p className="text-xs text-[#52525E] dark:text-[#A1A1AA] mt-0.5">
+                {needRefresh
+                  ? 'A newer version of XE DO is ready to apply.'
+                  : swActive
+                  ? 'Service Worker active · App shell cached for offline launch.'
+                  : 'Service Worker active in production HTTPS builds.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {needRefresh && (
+                <button
+                  type="button"
+                  onClick={() => void applyUpdate()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--xedo-accent)] text-[var(--xedo-cta-text)] px-3.5 py-2 text-xs font-semibold min-h-[40px]"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Apply Update</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => void applyUpdate()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--xedo-accent)] text-[var(--xedo-cta-text)] px-3.5 py-2 text-xs font-semibold min-h-[40px]"
+                onClick={() => void handleCheckUpdate()}
+                disabled={checkingUpdate}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#F1F1F5] dark:bg-[#22222D] text-[#0F0F16] dark:text-white px-3.5 py-2 text-xs font-medium min-h-[40px] disabled:opacity-60"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>Apply Update</span>
+                <RefreshCw className={`w-3.5 h-3.5 text-[var(--xedo-accent-fg)] ${checkingUpdate ? 'animate-spin' : ''}`} />
+                <span>{checkingUpdate ? 'Checking…' : 'Check for Updates'}</span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => void handleCheckUpdate()}
-              disabled={checkingUpdate}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#F1F1F5] dark:bg-[#22222D] text-[#0F0F16] dark:text-white px-3.5 py-2 text-xs font-medium min-h-[40px] disabled:opacity-60"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 text-[var(--xedo-accent-fg)] ${checkingUpdate ? 'animate-spin' : ''}`} />
-              <span>{checkingUpdate ? 'Checking…' : 'Check for Updates'}</span>
-            </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Honest Platform Notes */}
         <div className="rounded-xl bg-[#F1F1F5] dark:bg-[#111118] border border-black/6 dark:border-white/6 p-3.5 text-xs text-[#52525E] dark:text-[#A1A1AA] space-y-1">
           <p className="font-medium text-[#0F0F16] dark:text-white">
-            Background Playback &amp; Android Packaging Notes
+            Background Playback &amp; Android Notes
           </p>
           <p>
-            Lock-screen Media Session controls work in supported browsers (Android Chrome / Trusted Web Activity). iOS Safari and battery-saver OS modes may pause web audio when backgrounded.
+            Lock-screen Media Session controls work in supported Android WebView/Chrome contexts. OS battery-saver modes may restrict background WebView audio unless unrestricted battery usage is allowed.
           </p>
-          <p>
-            When packaging with PWABuilder for Google Play, host your signing key fingerprint at{' '}
-            <span className="font-mono text-[#0F0F16] dark:text-white">/.well-known/assetlinks.json</span>.
-          </p>
+          {!isNativeAndroid && (
+            <p>
+              When packaging with PWABuilder for Google Play, host your signing key fingerprint at{' '}
+              <span className="font-mono text-[#0F0F16] dark:text-white">/.well-known/assetlinks.json</span>.
+            </p>
+          )}
         </div>
       </section>
 

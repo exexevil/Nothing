@@ -1,0 +1,8 @@
+{
+	"appId": "com.exexevil.xedo",
+	"appName": "Xedo",
+	"webDir": "dist",
+	"android": {
+		"backgroundColor": "#09090D"
+	}
+}
